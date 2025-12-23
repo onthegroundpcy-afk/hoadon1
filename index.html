@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hóa Đơn Bán Hàng</title>
+
+<style>
+body{
+  font-family:Arial,sans-serif;
+  background:#f8f8f8;
+  max-width:600px;
+  margin:auto;
+  padding:15px;
+  font-size:14px
+}
+h2{text-align:center}
+label{font-weight:bold;margin-top:10px;display:block}
+input,select{
+  width:100%;
+  padding:10px;
+  margin:5px 0;
+  border:1px solid #ccc;
+  border-radius:6px
+}
+button{
+  width:100%;
+  padding:12px;
+  margin-top:15px;
+  border:none;
+  border-radius:6px;
+  background:#007bff;
+  color:#fff;
+  font-size:15px;
+  cursor:pointer
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:#fff
+}
+th,td{
+  border:1px solid #ccc;
+  padding:6px;
+  text-align:center
+}
+th{background:#f0f0f0}
+.output{
+  background:#fff;
+  margin-top:20px;
+  padding:15px;
+  border:2px dashed #007bff;
+  border-radius:8px
+}
+.note{
+  color:#e67e22;
+  font-style:italic;
+  margin-top:5px
+}
+.thank{
+  color:green;
+  text-align:center;
+  margin-top:10px;
+  font-style:italic
+}
+</style>
+</head>
+
+<body>
+
+<h2>🧾 HÓA ĐƠN ĐẶT HÀNG</h2>
+
+<label>Ngày bán</label>
+<input id="ngayBan" type="date">
+
+<label>Ngày giao</label>
+<input id="ngayGiao" type="date">
+
+<label>Tên khách</label>
+<input id="tenKhach">
+
+<label>SĐT</label>
+<input id="sdt">
+
+<label>Địa chỉ</label>
+<input id="diaChi">
+
+<h3>Sản phẩm</h3>
+<table id="bangSP">
+<thead>
+<tr>
+<th>Tên SP</th>
+<th>Giá</th>
+<th>SL</th>
+<th>Tiền</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><input class="tenSP"></td>
+<td><input class="gia" oninput="tinhTien(this)"></td>
+<td><input type="number" class="sl" value="1" oninput="tinhTien(this)"></td>
+<td><input class="tien" readonly></td>
+</tr>
+</tbody>
+</table>
+
+<button onclick="themSP()">➕ Thêm sản phẩm</button>
+
+<label>Phí ship</label>
+<input id="phiShip" value="0">
+
+<label>Giảm giá</label>
+<input id="giamGia" value="0">
+
+<label>Thanh toán</label>
+<select id="thanhToan">
+  <option value="Tiền mặt">Tiền mặt</option>
+  <option value="Chuyển khoản">Chuyển khoản</option>
+</select>
+
+<label>Số TK người chuyển</label>
+<input id="soTK">
+
+<label>Ngân hàng</label>
+<input id="nganHang">
+
+<label>Chủ TK</label>
+<input id="chuTK">
+
+<button onclick="taoHoaDon()">🧾 Tạo hóa đơn</button>
+
+<div class="output" id="ketQua"></div>
+
+<script>
+function tinhTien(el){
+  const tr=el.closest("tr")
+  const gia=Number(tr.querySelector(".gia").value.replace(/\D/g,''))||0
+  const sl=Number(tr.querySelector(".sl").value)||0
+  tr.querySelector(".tien").value=(gia*sl).toLocaleString()+"đ"
+}
+
+function themSP(){
+  bangSP.querySelector("tbody").insertAdjacentHTML("beforeend",`
+  <tr>
+    <td><input class="tenSP"></td>
+    <td><input class="gia" oninput="tinhTien(this)"></td>
+    <td><input type="number" class="sl" value="1" oninput="tinhTien(this)"></td>
+    <td><input class="tien" readonly></td>
+  </tr>`)
+}
+
+function taoHoaDon(){
+  let tong=0,rows=""
+  document.querySelectorAll("#bangSP tbody tr").forEach(r=>{
+    const ten=r.querySelector(".tenSP").value
+    const gia=Number(r.querySelector(".gia").value.replace(/\D/g,''))||0
+    const sl=Number(r.querySelector(".sl").value)||0
+    if(ten){
+      tong+=gia*sl
+      rows+=`<tr>
+        <td>${ten}</td>
+        <td>${sl}</td>
+        <td>${gia.toLocaleString()}đ</td>
+        <td>${(gia*sl).toLocaleString()}đ</td>
+      </tr>`
+    }
+  })
+
+  const phi=Number(phiShip.value)||0
+  const giam=Number(giamGia.value)||0
+  const tongCong=tong+phi-giam
+
+  ketQua.innerHTML=`
+  <b>Khách:</b> ${tenKhach.value}<br>
+  <b>SĐT:</b> ${sdt.value}<br>
+  <b>Địa chỉ:</b> ${diaChi.value}<br><br>
+
+  <table>
+  <tr><th>SP</th><th>SL</th><th>Giá</th><th>Tiền</th></tr>
+  ${rows}
+  </table><br>
+
+  <b>Tiền hàng:</b> ${tong.toLocaleString()}đ<br>
+  <b>Phí ship:</b> ${phi.toLocaleString()}đ<br>
+  <b>Giảm giá:</b> ${giam.toLocaleString()}đ<br>
+
+  <b>TỔNG THANH TOÁN:</b> ${tongCong.toLocaleString()}đ
+  <div class="note">
+  Nếu anh thanh toán chuyển khoản thì em sẽ giảm 50% phí vận chuyển
+  </div><br>
+
+  <b>Thanh toán:</b> ${thanhToan.value}<br>
+  <b>Số TK:</b> ${soTK.value}<br>
+  <b>Ngân hàng:</b> ${nganHang.value}<br>
+  <b>Chủ TK:</b> ${chuTK.value}
+
+  <div class="thank">
+  Đơn hàng sẽ được giao trong 2–4 ngày, vui lòng giữ điện thoại để nhận hàng
+  </div>
+  `
+}
+</script>
+
+</body>
+</html>
