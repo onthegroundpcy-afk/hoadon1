@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hóa Đơn Bán Hàng</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 15px;
+            background: #f8f8f8;
+            color: #000;
+            max-width: 600px;
+            margin: auto;
+            font-size: 14px;
+        }
+
+        .logo-shop {
+            font-weight: bold;
+            font-size: 18px;
+            color: #d63384;
+            text-align: right;
+            padding: 10px 0;
+        }
+
+        .title-big {
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            margin-top: 5px;
+            margin-bottom: 10px;
+        }
+
+        input, textarea, select {
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            width: 100%;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 15px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 14px;
+        }
+
+        .product-box {
+            border: 2px dashed #aaa;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 6px;
+            text-align: left;
+        }
+
+        .output {
+            background: #fff;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 8px;
+        }
+
+        .thank {
+            margin-top: 10px;
+            color: green;
+            font-style: italic;
+        }
+
+        .xoa-btn {
+            background: red;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <label>Ngày giao:</label>
+    <input id="ngayGiao" />
+
+    <label>Khách hàng:</label>
+    <div style="display:flex; gap:10px;">
+        <input id="tenKhach" style="flex:1;" />
+        <button type="button" onclick="moDanhSachKhach()" style="width:120px; background:#d63384;">📋 Chọn khách</button>
+    </div>
+
+    <label>SĐT:</label>
+    <div style="display:flex; gap:10px;">
+        <input id="sdt" style="flex:1;" />
+        <button onclick="xoaKhach()"
+        style="
+            background:red;
+            color:white;
+            border-radius:6px;
+            padding:6px 8px;
+            width:40px;
+            font-size:14px;
+        ">
+    ❌
+</button> </div>
+
+    <label>Địa chỉ:</label>
+    <input id="diaChi" />
+
+    <label>Ghi chú:</label>
+    <textarea id="ghiChu" rows="3"></textarea>
+
+    <h2>🧾 HÓA ĐƠN BÁN HÀNG</h2>
+
+    <label>Sản phẩm:</label>
+    <div class="product-box">
+        <table id="bangSP">
+            <thead>
+                <tr>
+                    <th>Tên SP</th>
+                    <th>Đơn giá</th>
+                    <th>SL</th>
+                    <th>Thành tiền</th>
+                    <th>Xóa</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input class="tenSP" /></td>
+                    <td><input class="donGia" oninput="capNhatThanhTien(this)" /></td>
+                    <td><input type="number" class="soLuong" oninput="capNhatThanhTien(this)" /></td>
+                    <td><input class="thanhTien" readonly /></td>
+                    <td><button class="xoa-btn" onclick="xoaDong(this)">❌</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <button onclick="themDong()">➕ Thêm sản phẩm</button>
+
+    <label style="margin-top:15px;">Hình thức thanh toán:</label>
+    <input id="thanhToan" placeholder="Tiền mặt / Chuyển khoản / COD ..." />
+
+    <label>Giảm giá:</label>
+    <div style="display:flex; gap:10px;">
+        <input id="giamGia" value="0" style="flex:1;" />
+        <select id="loaiGiamGia" style="width:70px;">
+            <option value="%">%</option>
+            <option value="đ">đ</option>
+        </select>
+    </div>
+
+    <button onclick="taoHoaDon()">🧾 Tạo hóa đơn</button>
+
+    <div class="output" id="ketQua"></div>
+
+    <!-- POPUP KHÁCH -->
+    <div id="popupKhach" 
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+               background:rgba(0,0,0,0.4); align-items:center; justify-content:center;">
+        
+        <div style="background:white; padding:15px; border-radius:10px; width:90%; max-width:350px;">
+            <h3>Danh sách khách hàng</h3>
+            <div id="dsKhachList"></div>
+
+            <button onclick="dongPopup()" style="margin-top:10px; background:#555;">Đóng</button>
+        </div>
+    </div>
+
+<script>
+
+    function capNhatThanhTien(el) {
+        const row = el.closest("tr");
+        const donGia = parseFloat(row.querySelector(".donGia").value.replace(/\./g, "")) || 0;
+        const sl = parseInt(row.querySelector(".soLuong").value) || 0;
+        row.querySelector(".thanhTien").value = (donGia * sl).toLocaleString("vi-VN") + "đ";
+    }
+
+    function themDong() {
+        const tbody = document.querySelector("#bangSP tbody");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><input class="tenSP" /></td>
+            <td><input class="donGia" oninput="capNhatThanhTien(this)" /></td>
+            <td><input type="number" class="soLuong" oninput="capNhatThanhTien(this)" /></td>
+            <td><input class="thanhTien" readonly /></td>
+            <td><button class="xoa-btn" onclick="xoaDong(this)">❌</button></td>
+        `;
+        tbody.appendChild(tr);
+    }
+
+    function xoaDong(btn) {
+        btn.closest("tr").remove();
+    }
+
+    function getDanhSachKhach() {
+        return JSON.parse(localStorage.getItem("dsKhach") || "[]");
+    }
+
+    function luuKhachHang(ten, sdt, dia) {
+        if (!ten || !sdt) return;
+        let ds = getDanhSachKhach();
+        if (!ds.some(k => k.sdt === sdt)) {
+            ds.push({ ten, sdt, dia });
+            localStorage.setItem("dsKhach", JSON.stringify(ds));
+        }
+    }
+
+    function moDanhSachKhach() {
+        let ds = getDanhSachKhach();
+        let html = "";
+
+        if (ds.length === 0) {
+            html = "<p>Chưa có khách hàng nào.</p>";
+        } else {
+            ds.forEach(k => {
+                html += `
+                    <div style="border:1px solid #ccc; padding:8px; border-radius:6px; margin-bottom:8px;">
+                        <b>${k.ten}</b><br>
+                        SĐT: ${k.sdt}<br>
+                        ĐC: ${k.dia}<br>
+                        <button onclick="chonKhach('${k.ten}','${k.sdt}','${k.dia}')"
+                                style="margin-top:5px; background:#28a745; width:100%; padding:6px;">
+                            Chọn khách này
+                        </button>
+                    </div>
+                `;
+            });
+        }
+
+        document.getElementById("dsKhachList").innerHTML = html;
+        document.getElementById("popupKhach").style.display = "flex";
+    }
+
+    function dongPopup() {
+        document.getElementById("popupKhach").style.display = "none";
+    }
+
+    function chonKhach(ten, sdt, dia) {
+        document.getElementById("tenKhach").value = ten;
+        document.getElementById("sdt").value = sdt;
+        document.getElementById("diaChi").value = dia;
+        dongPopup();
+    }
+
+    function taoHoaDon() {
+        const ten = document.getElementById("tenKhach").value;
+        const ngay = document.getElementById("ngayGiao").value;
+        const sdt = document.getElementById("sdt").value;
+        const dia = document.getElementById("diaChi").value;
+        const note = document.getElementById("ghiChu").value;
+
+        luuKhachHang(ten, sdt, dia);
+
+        const thanhToan = document.getElementById("thanhToan").value;
+        const giam = parseFloat(document.getElementById("giamGia").value) || 0;
+        const loai = document.getElementById("loaiGiamGia").value;
+
+        let tong = 0;
+
+        let tableHTML = `
+        <table>
+            <thead>
+                <tr>
+                    <th>Tên Sản Phẩm</th>
+                    <th>Đơn giá</th>
+                    <th>SL</th>
+                    <th>Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+        `;
+
+        document.querySelectorAll("#bangSP tbody tr").forEach(row => {
+            const tenSP = row.querySelector(".tenSP").value;
+            const dg = parseFloat(row.querySelector(".donGia").value.replace(/\./g, "")) || 0;
+            const sl = parseInt(row.querySelector(".soLuong").value) || 0;
+            const tt = dg * sl;
+
+            tong += tt;
+
+            if (tenSP) {
+                tableHTML += `
+                <tr>
+                    <td>${tenSP}</td>
+                    <td>${dg.toLocaleString("vi-VN")}đ</td>
+                    <td>${sl}</td>
+                    <td>${tt.toLocaleString("vi-VN")}đ</td>
+                </tr>`;
+            }
+        });
+
+        let giamTien = loai === "%" ? tong * (giam / 100) : giam;
+        if (giam <= 0) giamTien = 0;
+
+        let tongCong = tong - giamTien;
+
+        let dongGiamGia =
+            giamTien > 0
+                ? `
+            <tr>
+                <td colspan="3"><b>Giảm giá:</b></td>
+                <td><b>- ${giamTien.toLocaleString("vi-VN")}đ</b></td>
+            </tr>
+        `
+                : "";
+
+        tableHTML += `
+            ${dongGiamGia}
+            <tr>
+                <td colspan="3"><b>Tổng tiền hàng:</b></td>
+                <td><b>${tongCong.toLocaleString("vi-VN")}đ</b></td>
+            </tr>
+        </tbody></table>
+
+        <br>
+        <b>Hình thức thanh toán:</b> ${thanhToan}
+        `;
+
+        document.getElementById("ketQua").innerHTML = `
+            <div class="logo-shop">SHOP QUÀ TẶNG</div>
+            <hr>
+
+            <div class="title-big">HOÁ ĐƠN ĐẶT HÀNG</div>
+
+            <div style="font-weight:bold; font-size:15px; color:#d63384;">Thông tin khách hàng</div>
+
+            <b>Tên:</b> ${ten}<br>
+            <b>SĐT:</b> ${sdt}<br>
+            <b>Địa chỉ:</b> ${dia}<br>
+            <b>Ngày giao:</b> ${ngay}<br>
+            <b>Ghi chú:</b> ${note}<br><br>
+
+            ${tableHTML}
+
+            <p class="thank">💞 Cảm ơn quý khách đã mua hàng, chúc quý khách thật nhiều sức khỏe 🥰</p>
+        `;
+    }
+
+    /* ==========================
+       ❌ HÀM XÓA KHÁCH
+       ========================== */
+    function xoaKhach() {
+        const sdt = document.getElementById("sdt").value.trim();
+        if (!sdt) {
+            alert("Vui lòng nhập SĐT để xoá!");
+            return;
+        }
+
+        let ds = getDanhSachKhach();
+        let dsMoi = ds.filter(k => k.sdt !== sdt);
+
+        if (dsMoi.length === ds.length) {
+            alert("Không tìm thấy khách có SĐT này!");
+            return;
+        }
+
+        localStorage.setItem("dsKhach", JSON.stringify(dsMoi));
+        alert("Đã xoá khách!");
+
+        // Xóa thông tin trên giao diện
+        document.getElementById("tenKhach").value = "";
+        document.getElementById("sdt").value = "";
+        document.getElementById("diaChi").value = "";
+    }
+
+</script>
+
+</body>
+</html>
